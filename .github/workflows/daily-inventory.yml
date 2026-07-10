@@ -1,12 +1,46 @@
-.env
-.env.WM*
-.env.wm*
-data/raw/
-!data/inventory_history/
-data/processed/
-data/exports/
-reports/
-outputs/
-__pycache__/
-*.pyc
-.pytest_cache/
+name: Daily Walmart inventory snapshot
+
+on:
+  schedule:
+    # 08:00 Asia/Shanghai (GitHub Actions uses UTC).
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch WM9 inventory
+        env:
+          WALMART_CLIENT_ID: ${{ secrets.WM9_CLIENT_ID }}
+          WALMART_CLIENT_SECRET: ${{ secrets.WM9_CLIENT_SECRET }}
+        run: python scripts/fetch_inventory_snapshots.py --env-file .env.WM9 --store-label WM9
+
+      - name: Fetch WM12 inventory
+        env:
+          WALMART_CLIENT_ID: ${{ secrets.WM12_CLIENT_ID }}
+          WALMART_CLIENT_SECRET: ${{ secrets.WM12_CLIENT_SECRET }}
+        run: python scripts/fetch_inventory_snapshots.py --env-file .env.WM12 --store-label WM12
+
+      - name: Commit inventory snapshots
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/inventory_history
+          if git diff --cached --quiet; then
+            echo "No inventory changes to commit."
+          else
+            git commit -m "chore: add daily inventory snapshots"
+            git push
+          fi
