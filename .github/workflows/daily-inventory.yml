@@ -1,0 +1,12 @@
+.env
+.env.WM*
+.env.wm*
+data/raw/
+!data/inventory_history/
+data/processed/
+data/exports/
+reports/
+outputs/
+__pycache__/
+*.pyc
+.pytest_cache/
